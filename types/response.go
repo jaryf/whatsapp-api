@@ -2,10 +2,10 @@ package types
 
 // APIResponse API 通用响应
 type APIResponse struct {
-	MessagingProduct string      `json:"messaging_product"`
-	Contacts         []Contact   `json:"contacts"`
-	Messages         []MessageID `json:"messages"`
-	Error            *APIError   `json:"error"`
+	MessagingProduct string       `json:"messaging_product"`
+	Contacts         []ContactRes `json:"contacts"`
+	Messages         []MessageID  `json:"messages"`
+	Error            *APIError    `json:"error"`
 }
 
 // APIError API 错误信息
@@ -69,10 +69,10 @@ type Change struct {
 
 // Value Webhook 值
 type Value struct {
-	MessagingProduct string    `json:"messaging_product"`
-	Metadata         Metadata  `json:"metadata"`
-	Contacts         []Contact `json:"contacts"`
-	Messages         []Message `json:"messages"`
+	MessagingProduct string       `json:"messaging_product"`
+	Metadata         Metadata     `json:"metadata"`
+	Contacts         []ContactRes `json:"contacts"`
+	Messages         []Message    `json:"messages"`
 }
 
 // Metadata 元数据

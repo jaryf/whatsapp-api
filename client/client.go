@@ -8,6 +8,7 @@ import (
 	"github.com/jaryf/whatsapp-api/config"
 	"github.com/jaryf/whatsapp-api/types"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"time"
@@ -42,11 +43,6 @@ func New(cfg *config.Config, opts ...Option) (*Client, error) {
 
 // SendMessage 发送消息
 func (c *Client) SendMessage(ctx context.Context, req *types.SendMessageRequest) (*types.MessageResponse, error) {
-	// 验证请求
-	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid message request: %w", err)
-	}
-
 	url := fmt.Sprintf("%s/%s/messages", c.baseURL, c.config.PhoneNumberID)
 
 	resp, err := c.doRequest(ctx, "POST", url, req)
@@ -73,13 +69,25 @@ func (c *Client) SendMessage(ctx context.Context, req *types.SendMessageRequest)
 
 // SendText 发送文本消息
 func (c *Client) SendText(ctx context.Context, to, text string) (*types.MessageResponse, error) {
-	req := types.NewTextRequest(to, text)
+	req := &types.SendMessageRequest{
+		MessagingProduct: types.MessagingProduct,
+		To:               to,
+		Type:             types.TypeText,
+		Text: &types.Text{
+			Body: text,
+		},
+	}
 	return c.SendMessage(ctx, req)
 }
 
 // SendTemplate 发送模板消息
-func (c *Client) SendTemplate(ctx context.Context, to, templateName, language string) (*types.MessageResponse, error) {
-	req := types.NewTemplateRequest(to, templateName, language)
+func (c *Client) SendTemplate(ctx context.Context, to string, tmpReq *types.Template) (*types.MessageResponse, error) {
+	req := &types.SendMessageRequest{
+		MessagingProduct: types.MessagingProduct,
+		To:               to,
+		Type:             types.TypeTemplate,
+		Template:         tmpReq,
+	}
 	return c.SendMessage(ctx, req)
 }
 
@@ -145,7 +153,7 @@ func (c *Client) DownloadMedia(ctx context.Context, mediaURL string) ([]byte, st
 		return nil, "", err
 	}
 
-	// 这里需要根据实际响应获取 MIME 类型
+	// TODO 这里需要根据实际响应获取 MIME 类型
 	return resp, "application/octet-stream", nil
 }
 
@@ -186,12 +194,12 @@ func (c *Client) doRawRequest(ctx context.Context, method, url string, body io.R
 		return nil, fmt.Errorf("read response failed: %w", err)
 	}
 
+	if c.config.Debug {
+		log.Println("Response:", string(respBody))
+	}
+
 	if resp.StatusCode != http.StatusOK {
-		var apiErr types.APIError
-		if err := json.Unmarshal(respBody, &apiErr); err == nil && apiErr.Message != "" {
-			return respBody, fmt.Errorf("API error %d: %s", apiErr.Code, apiErr.Message)
-		}
-		return respBody, fmt.Errorf("HTTP error: status %d", resp.StatusCode)
+		return respBody, fmt.Errorf("HTTP error: status %d, response: %v", resp.StatusCode, string(respBody))
 	}
 
 	return respBody, nil

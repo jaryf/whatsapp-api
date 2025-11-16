@@ -6,7 +6,7 @@ type Language struct {
 }
 
 // Contact 联系人信息
-type Contact struct {
+type ContactRes struct {
 	Input string `json:"input"`
 	WaID  string `json:"wa_id"`
 }

@@ -8,6 +8,7 @@ type Config struct {
 	APIVersion    string
 	AccessToken   string
 	PhoneNumberID string
+	Debug         bool
 }
 
 // Default 返回默认配置
